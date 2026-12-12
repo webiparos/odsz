@@ -15,6 +15,7 @@ interface Env {
   UPSTASH_REDIS_REST_URL?: string;
   UPSTASH_REDIS_REST_TOKEN?: string;
   TERKEP_KOD?: string;
+  HAVI_KERET?: string;
   PUSHER_APP_ID?: string;
   PUSHER_KEY?: string;
   PUSHER_SECRET?: string;
@@ -23,6 +24,13 @@ interface Env {
 
 const KULCS = 'terkep:allapot';
 const VERZIO = 'terkep:v';
+// Havi Redis-parancsszámláló (becslés): minden hívás annyit ad hozzá, ahány parancsot a szervernek küldtünk.
+// Az Upstash ingyenes csomagja havi 500 000 parancsot enged; HAVI_KERET változóval átállítható.
+const ALAP_HAVI_KERET = 500000;
+const hasznalatKulcs = () => 'terkep:hasznalat:' + new Date().toISOString().slice(0, 7);
+function hasznalatAdat(db: unknown, env: Env) {
+  return { parancs: Number(db) || 0, keret: Number(env.HAVI_KERET) || ALAP_HAVI_KERET };
+}
 const CSATORNA = 'terkep';
 const ESEMENY = 'valtozas';
 const ALLAPOTOK = ['warning', 'alarm', 'blackout', 'restoration'];
@@ -172,8 +180,8 @@ async function terkepKezel(request: Request, env: Env): Promise<Response> {
 
   try {
     if (request.method === 'GET') {
-      const [v, lista] = await redis(t, [['GET', VERZIO], ['HGETALL', KULCS]]);
-      return valasz({ ok: true, v: Number(v) || 0, allapot: allapotbol(lista), ...kozos });
+      const [v, lista, db] = await redis(t, [['GET', VERZIO], ['HGETALL', KULCS], ['INCRBY', hasznalatKulcs(), '3']]);
+      return valasz({ ok: true, v: Number(v) || 0, allapot: allapotbol(lista), hasznalat: hasznalatAdat(db, env), ...kozos });
     }
 
     let torzs: { orszag?: unknown; allapot?: unknown; mindNormal?: unknown; kod?: unknown };
@@ -200,7 +208,7 @@ async function terkepKezel(request: Request, env: Env): Promise<Response> {
     // Az írás, a sorszám növelése és a visszaolvasás egy tranzakció: a sorszám
     // így pontosan ahhoz az állapothoz tartozik, amit a válasz és az értesítés visz.
     const t0 = Date.now();
-    const [, v, lista] = await redis(t, [iras, ['INCR', VERZIO], ['HGETALL', KULCS]]);
+    const [, v, lista, db] = await redis(t, [iras, ['INCR', VERZIO], ['HGETALL', KULCS], ['INCRBY', hasznalatKulcs(), '4']]);
     const tarolasMs = Date.now() - t0;
     const allapot = allapotbol(lista);
 
@@ -217,7 +225,7 @@ async function terkepKezel(request: Request, env: Env): Promise<Response> {
       }
     }
     const idok = { tarolo: tarolasMs, ertesites: Date.now() - t1 };
-    return valasz({ ok: true, v: Number(v), allapot, ertesites, idok, ...kozos });
+    return valasz({ ok: true, v: Number(v), allapot, ertesites, idok, hasznalat: hasznalatAdat(db, env), ...kozos });
   } catch (err) {
     console.error('Térkép: tárolóhiba', err);
     return valasz(

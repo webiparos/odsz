@@ -116,7 +116,7 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; padd
 </header>
 <main>
   <svg id="terkep" role="group" aria-label="Európa országai – kattints egy országra az állapot beállításához"></svg>
-  <p class="verzio" id="verzio">Oldalverzió: 7 · 2026-11-20</p>
+  <p class="verzio" id="verzio">Oldalverzió: 8 · 2026-12-12</p>
 </main>
 
 <div id="menu" role="menu" hidden>
@@ -236,6 +236,7 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; padd
   // A szerver minden állapothoz sorszámot (v) ad; a régebbit eldobjuk, akárhonnan jön
   // (lekérdezés, mentés válasza, élő értesítés), így a sorrendjük nem számít.
   function szerverAllapot(e) {
+    if (e && e.hasznalat && typeof e.hasznalat.parancs === 'number') { hasznalat = e.hasznalat; verzioSor(); }
     if (!e || typeof e.v !== 'number' || e.v < verzio) return;
     verzio = e.v;
     friss = tisztit(e.allapot);
@@ -244,8 +245,17 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; padd
 
   // Nem 2xx válasz: a szerver által küldött ok (reszlet) is bekerül a hibaüzenetbe.
   // Az oldal alján látszik, mennyi ideig tartott az utolsó mentés (összesen, tárolás, értesítés).
+  var hasznalat = null;  // { parancs, keret }: a szerver becslése a havi Redis-parancsszámról
+  var verzioSzoveg = '';
   function verzioSor(szoveg) {
-    document.getElementById('verzio').textContent = 'Oldalverzió: 7 · 2026-11-20' + (szoveg ? ' · ' + szoveg : '');
+    if (szoveg !== undefined) verzioSzoveg = szoveg;
+    var h = '';
+    if (hasznalat) {
+      var szazalek = hasznalat.parancs / hasznalat.keret * 100;
+      h = ' · Havi Redis-keret (becsült): ' + hasznalat.parancs.toLocaleString('hu-HU') + ' / ' + hasznalat.keret.toLocaleString('hu-HU') +
+        ' (' + (szazalek < 10 ? szazalek.toFixed(1) : Math.round(szazalek)).toString().replace('.', ',') + '%)' + (szazalek >= 80 ? ' – FIGYELEM, közel a limit!' : '');
+    }
+    document.getElementById('verzio').textContent = 'Oldalverzió: 8 · 2026-12-12' + (verzioSzoveg ? ' · ' + verzioSzoveg : '') + h;
   }
   function idoJelez(osszes, idok) {
     var mp = function (ms) { return (ms / 1000).toFixed(1) + ' s'; };
