@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Európa állapottérkép | Webiparos</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0F172A">
+<link rel="icon" type="image/webp" href="images/Logo8_atlatszo_W.webp">
+<style>
+@font-face { font-family: 'Montserrat'; font-weight: 400; font-display: swap; src: url('fonts/montserrat-v31-latin_latin-ext-regular.woff2') format('woff2'); }
+@font-face { font-family: 'Montserrat'; font-weight: 600; font-display: swap; src: url('fonts/montserrat-v31-latin_latin-ext-600.woff2') format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 700; font-display: swap; src: url('fonts/space-grotesk-v22-latin-700.woff2') format('woff2'); }
+
+:root {
+  --navy: #0F172A;
+  --szoveg: #334155;
+  --halk: #64748B;
+  --vonal: #E2E8F0;
+  --hatter: #F3F5F7;
+  --normal: #4ADE80;
+  --warning: #FACC15;
+  --alarm: #DC2626;
+  --blackout: #111827;
+  --restoration: #2563EB;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: 'Montserrat', system-ui, sans-serif;
+  color: var(--szoveg);
+  background: var(--hatter);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 14px 20px;
+  background: #fff; border-bottom: 1px solid var(--vonal);
+}
+h1 { font-family: 'Space Grotesk', sans-serif; font-size: 1.25rem; color: var(--navy); margin: 0; }
+.fejlec-jobb { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#mind-normal {
+  display: inline-flex; align-items: center; gap: 8px;
+  font: inherit; font-size: .8125rem; font-weight: 600; color: var(--navy);
+  padding: 6px 14px; border: 1px solid #94A3B8; border-radius: 999px; background: #fff; cursor: pointer;
+}
+#mind-normal:hover, #mind-normal:focus-visible { background: var(--hatter); border-color: var(--navy); outline: none; }
+.kapcsolat {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: .8125rem; font-weight: 600; color: var(--halk);
+  padding: 6px 12px; border: 1px solid var(--vonal); border-radius: 999px; background: #fff;
+}
+.kapcsolat::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #94A3B8; }
+.kapcsolat[data-mod="elo"]::before { background: #16A34A; }
+.kapcsolat[data-mod="helyi"]::before { background: #D97706; }
+.kapcsolat[data-mod="hiba"]::before { background: var(--alarm); }
+
+main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 12px 16px 20px; min-height: 0; }
+.verzio { margin: 6px 0 0; font-size: .6875rem; color: var(--halk); }
+#kapcsolat { max-width: min(100%, 520px); }
+#terkep { width: min(100%, 1200px, calc((100vh - 110px) * 1000 / 1024)); min-width: min(100%, 320px); aspect-ratio: 1000 / 1024; height: auto; display: block; overflow: hidden; }
+
+.orszag { cursor: pointer; outline: none; }
+.orszag path, .orszag circle {
+  fill: var(--normal); stroke: #475569; stroke-width: 1; stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transition: fill .2s;
+}
+.orszag[data-allapot="warning"] path, .orszag[data-allapot="warning"] circle { fill: var(--warning); }
+.orszag[data-allapot="alarm"] path, .orszag[data-allapot="alarm"] circle { fill: var(--alarm); }
+.orszag[data-allapot="blackout"] path, .orszag[data-allapot="blackout"] circle { fill: var(--blackout); stroke: #94A3B8; }
+.orszag[data-allapot="restoration"] path, .orszag[data-allapot="restoration"] circle { fill: var(--restoration); }
+.orszag:hover path, .orszag:hover circle,
+.orszag:focus-visible path, .orszag:focus-visible circle,
+.orszag.nyitva path, .orszag.nyitva circle { stroke: var(--navy); stroke-width: 2.5; }
+.orszag[data-allapot="blackout"]:hover path, .orszag[data-allapot="blackout"]:hover circle,
+.orszag[data-allapot="blackout"]:focus-visible path, .orszag[data-allapot="blackout"]:focus-visible circle,
+.orszag[data-allapot="blackout"].nyitva path, .orszag[data-allapot="blackout"].nyitva circle { stroke: #F8FAFC; }
+
+.minta { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #475569; background: var(--normal); flex: none; }
+.minta[data-allapot="warning"] { background: var(--warning); }
+.minta[data-allapot="alarm"] { background: var(--alarm); }
+.minta[data-allapot="blackout"] { background: var(--blackout); }
+.minta[data-allapot="restoration"] { background: var(--restoration); }
+
+#menu {
+  position: fixed; z-index: 10; min-width: 190px;
+  background: #fff; border: 1px solid var(--vonal); border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, .18);
+  padding: 6px;
+}
+#menu[hidden] { display: none; }
+#menu-cim {
+  font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: .9375rem; color: var(--navy);
+  padding: 6px 10px 8px; border-bottom: 1px solid var(--vonal); margin-bottom: 4px;
+}
+#menu button {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  font: inherit; font-size: .875rem; color: var(--szoveg); text-align: left;
+  padding: 8px 10px; border: 0; border-radius: 6px; background: none; cursor: pointer;
+}
+#menu button:hover, #menu button:focus-visible { background: var(--hatter); outline: none; }
+#menu button[aria-checked="true"] { font-weight: 600; color: var(--navy); }
+#menu button[aria-checked="true"]::after { content: '✓'; margin-left: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Európa állapottérkép</h1>
+  <div class="fejlec-jobb">
+    <button type="button" id="mind-normal"><i class="minta"></i>Mind zöldre</button>
+    <span class="kapcsolat" id="kapcsolat" role="status">Kapcsolódás…</span>
+  </div>
+</header>
+<main>
+  <svg id="terkep" role="group" aria-label="Európa országai – kattints egy országra az állapot beállításához"></svg>
+  <p class="verzio" id="verzio">Oldalverzió: 7 · 2026-11-20</p>
+</main>
+
+<div id="menu" role="menu" hidden>
+  <div id="menu-cim"></div>
+</div>
+
+<script src="europa.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var ALLAPOTOK = [
+    { k: 'warning', nev: 'Warning' },
+    { k: 'alarm', nev: 'Alarm' },
+    { k: 'blackout', nev: 'Blackout' },
+    { k: 'restoration', nev: 'Restoration' }
+  ];
+  var API = 'api/terkep'; // relatív: az oldal címe alatt (pl. /odsz/ vagy egy domain gyökere) működik
+  var HELYI_KULCS = 'terkep-allapot';
+  var KOD_KULCS = 'terkep-kod';
+  var SVGNS = 'http://www.w3.org/2000/svg';
+
+  var adat = window.EUROPA_TERKEP;
+  var svg = document.getElementById('terkep');
+  var menu = document.getElementById('menu');
+  var menuCim = document.getElementById('menu-cim');
+  var kapcsolat = document.getElementById('kapcsolat');
+
+  var allapot = {};      // { HU: 'alarm', ... } – ami nincs benne, az normál
+  var elemek = {};       // országkód -> <g>
+  var helyi = false;     // nincs szerveroldali tároló: csak ezen a gépen él az állapot
+  var szerverOk = null;  // az utolsó kérés sikerült-e (null: még nem volt)
+  var irasok = 0;        // folyamatban lévő mentések száma
+  var verzio = -1;       // a szervertől kapott legfrissebb állapot sorszáma
+  var friss = null;      // ...és maga az állapot (mentés közben is ide gyűlik)
+  var push = null;       // élő értesítés (Pusher): { key, cluster, csatorna, esemeny }
+  var pushEl = false;    // fel van-e iratkozva a csatornára
+  var szerverHiba = '';  // az utolsó sikertelen kérés oka, a jelzőn látszik
+  var pushHiba = null;   // a szerver nem tudta elküldeni az értesítést (a Pusher hibaüzenete)
+  var nyitott = null;    // a menüben megnyitott ország kódja
+  var csatorna = null;
+
+  var nevek = null;
+  try { nevek = new Intl.DisplayNames(['hu'], { type: 'region' }); } catch (e) { /* régi böngésző */ }
+  // Németország a négy átviteli rendszerirányító (TSO) zónájára bontva szerepel.
+  var ZONAK = { 'DE-50H': '50Hertz', 'DE-AMP': 'Amprion', 'DE-TBW': 'TransnetBW', 'DE-TEN': 'TenneT' };
+  function orszagNev(k) {
+    if (ZONAK[k]) return orszagNev(k.slice(0, 2)) + ' – ' + ZONAK[k];
+    try { return (nevek && nevek.of(k)) || k; } catch (e) { return k; }
+  }
+  function allapotNev(k) {
+    for (var i = 0; i < ALLAPOTOK.length; i++) if (ALLAPOTOK[i].k === k) return ALLAPOTOK[i].nev;
+    return 'Normál';
+  }
+
+  // ---- Térkép kirajzolása ----
+  svg.setAttribute('viewBox', '0 0 ' + adat.w + ' ' + adat.h);
+  adat.orszagok.forEach(function (o) {
+    var g = document.createElementNS(SVGNS, 'g');
+    g.setAttribute('class', 'orszag');
+    g.setAttribute('data-k', o.k);
+    g.setAttribute('tabindex', '0');
+    g.setAttribute('role', 'button');
+    g.setAttribute('aria-haspopup', 'menu');
+    var p = document.createElementNS(SVGNS, 'path');
+    p.setAttribute('d', o.d);
+    g.appendChild(p);
+    if (o.c) { // törpeállam: kattintható pötty, különben nem lehetne eltalálni
+      var c = document.createElementNS(SVGNS, 'circle');
+      c.setAttribute('cx', o.c[0]); c.setAttribute('cy', o.c[1]); c.setAttribute('r', 5);
+      g.appendChild(c);
+    }
+    var t = document.createElementNS(SVGNS, 'title');
+    g.appendChild(t);
+    svg.appendChild(g);
+    elemek[o.k] = g;
+  });
+  // A pöttyös törpeállamok kerüljenek felülre, hogy a szomszéd ne takarja őket.
+  adat.orszagok.forEach(function (o) { if (o.c) svg.appendChild(elemek[o.k]); });
+
+  function rajzol() {
+    Object.keys(elemek).forEach(function (k) {
+      var a = allapot[k] || '';
+      var g = elemek[k];
+      if (a) g.setAttribute('data-allapot', a); else g.removeAttribute('data-allapot');
+      var cimke = orszagNev(k) + ' – ' + allapotNev(a);
+      g.setAttribute('aria-label', cimke);
+      g.lastChild.textContent = cimke;
+    });
+    if (nyitott) menuJelol();
+  }
+
+  function kapcsolatJelez() {
+    var m, szoveg;
+    if (helyi) { m = 'helyi'; szoveg = 'Helyi mód – nincs szinkron'; }
+    else if (szerverOk === null) { m = 'toltes'; szoveg = 'Kapcsolódás…'; }
+    else if (!szerverOk) { m = 'hiba'; szoveg = 'A szerverrel nem sikerült: ' + (szerverHiba || 'nincs kapcsolat') + ' – újrapróbálom'; }
+    else if (pushHiba) { m = 'hiba'; szoveg = 'Mentve, de az élő értesítés nem ment el: ' + pushHiba; }
+    else if (pushEl) { m = 'elo'; szoveg = 'Élő szinkron'; }
+    else if (push) { m = 'helyi'; szoveg = 'Kapcsolódás az élő frissítéshez…'; }
+    else { m = 'helyi'; szoveg = 'Mentés rendben – élő frissítés nélkül'; }
+    kapcsolat.setAttribute('data-mod', m);
+    kapcsolat.textContent = szoveg;
+  }
+
+  function tisztit(nyers) {
+    var jo = {};
+    if (nyers && typeof nyers === 'object') {
+      Object.keys(nyers).forEach(function (k) {
+        if (elemek[k] && allapotNev(nyers[k]) !== 'Normál') jo[k] = nyers[k];
+      });
+    }
+    return jo;
+  }
+
+  // ---- Közös állapot: szerver ----
+  // A szerver minden állapothoz sorszámot (v) ad; a régebbit eldobjuk, akárhonnan jön
+  // (lekérdezés, mentés válasza, élő értesítés), így a sorrendjük nem számít.
+  function szerverAllapot(e) {
+    if (!e || typeof e.v !== 'number' || e.v < verzio) return;
+    verzio = e.v;
+    friss = tisztit(e.allapot);
+    if (irasok === 0) { allapot = Object.assign({}, friss); rajzol(); }
+  }
+
+  // Nem 2xx válasz: a szerver által küldött ok (reszlet) is bekerül a hibaüzenetbe.
+  // Az oldal alján látszik, mennyi ideig tartott az utolsó mentés (összesen, tárolás, értesítés).
+  function verzioSor(szoveg) {
+    document.getElementById('verzio').textContent = 'Oldalverzió: 7 · 2026-11-20' + (szoveg ? ' · ' + szoveg : '');
+  }
+  function idoJelez(osszes, idok) {
+    var mp = function (ms) { return (ms / 1000).toFixed(1) + ' s'; };
+    verzioSor('mentve: ' + mp(osszes) + (idok ? ' (tárolás ' + mp(idok.tarolo) + ', értesítés ' + mp(idok.ertesites) + ')' : ''));
+  }
+
+  function hibasValasz(v) {
+    return v.json().catch(function () { return {}; }).then(function (j) {
+      var e = new Error('HTTP ' + v.status + (j && j.reszlet ? ': ' + j.reszlet : ''));
+      e.statusz = v.status;
+      throw e;
+    });
+  }
+
+  // Hiba után ritkuló újrapróbálkozás (15 mp, 30 mp, 1 perc … legfeljebb 5 perc), hogy egy
+  // elromlott tárolót ne terheljenek tovább a nyitva hagyott oldalak. Siker után nullázódik.
+  var ujraIdozito = null, ujraProba = 0;
+  function ujraKer() {
+    clearTimeout(ujraIdozito);
+    ujraIdozito = setTimeout(leker, Math.min(300000, 15000 * Math.pow(2, ujraProba++)));
+  }
+  function leker() {
+    if (helyi) return Promise.resolve();
+    return fetch(API, { cache: 'no-store' }).then(function (v) {
+      if (v.status === 503 || v.status === 404) { if (szerverOk === null) helyiMod(); return null; }
+      if (!v.ok) return hibasValasz(v);
+      return v.json();
+    }).then(function (e) {
+      if (!e || !e.ok) return;
+      szerverOk = true; szerverHiba = ''; ujraProba = 0;
+      szerverAllapot(e);
+      pushIndit(e.pusher);
+      kapcsolatJelez();
+    }).catch(function (hiba) {
+      // Tárolóhiba vagy kiesés: nem váltunk „helyi módba” (az félrevezető lenne), hanem kiírjuk az okot és újrapróbáljuk.
+      szerverOk = false; szerverHiba = hiba && hiba.message ? hiba.message : '';
+      kapcsolatJelez();
+      ujraKer();
+    });
+  }
+
+  function kuld(torzs, ujraKod) {
+    var kod = null;
+    try { kod = localStorage.getItem(KOD_KULCS); } catch (e) { /* tiltott tároló */ }
+    if (kod) torzs.kod = kod;
+    return fetch(API, {
+      method: 'POST',
+      keepalive: true, // a mentés akkor is befejeződik, ha közben újratöltöd az oldalt
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(torzs)
+    }).then(function (v) {
+      if (v.status === 401) {
+        var uj = window.prompt(ujraKod ? 'Hibás kód. Add meg újra a kezelői kódot:' : 'A módosításhoz add meg a kezelői kódot:');
+        if (!uj) throw new Error('kod');
+        try { localStorage.setItem(KOD_KULCS, uj); } catch (e) { /* tiltott tároló */ }
+        return kuld(torzs, true);
+      }
+      if (!v.ok) return hibasValasz(v);
+      return v.json();
+    });
+  }
+
+  // ---- Élő értesítés: Pusher Channels, közvetlenül WebSocketen (külső szkript nélkül) ----
+  // Amikor bárki módosít, a szerver üzenetet küld a csatornára, és minden megnyitott
+  // oldal azonnal megkapja az új állapotot – nincs szükség folyamatos lekérdezésre.
+  var ws = null, pushProba = 0, pushVege = false, csendIdozito = null, pongIdozito = null;
+
+  function pushIndit(beallitas) {
+    if (push || !beallitas || !beallitas.key || !beallitas.cluster || !window.WebSocket) return;
+    push = beallitas;
+    pushCsatlakozik();
+  }
+
+  function pushCsatlakozik() {
+    var csend = 120000;
+    function figyel() { // ha sokáig csend van, rákérdezünk, él-e még a kapcsolat
+      clearTimeout(csendIdozito); clearTimeout(pongIdozito);
+      csendIdozito = setTimeout(function () {
+        try { ws.send(JSON.stringify({ event: 'pusher:ping', data: {} })); } catch (e) { /* zárva */ }
+        pongIdozito = setTimeout(function () { try { ws.close(); } catch (e) { /* zárva */ } }, 30000);
+      }, csend);
+    }
+    try {
+      ws = new WebSocket('wss://ws-' + push.cluster + '.pusher.com/app/' + encodeURIComponent(push.key) + '?protocol=7&client=js&version=8.4.0');
+    } catch (e) { return; }
+    var ez = ws;
+    ez.onmessage = function (uzenet) {
+      var u, d;
+      try {
+        u = JSON.parse(uzenet.data);
+        d = typeof u.data === 'string' ? JSON.parse(u.data) : (u.data || {});
+      } catch (e) { return; }
+      figyel();
+      if (u.event === 'pusher:connection_established') {
+        if (d.activity_timeout) csend = Math.min(csend, d.activity_timeout * 1000);
+        ez.send(JSON.stringify({ event: 'pusher:subscribe', data: { channel: push.csatorna } }));
+      } else if (u.event === 'pusher_internal:subscription_succeeded') {
+        pushEl = true; pushProba = 0;
+        kapcsolatJelez();
+        leker(); // ami a kapcsolódás előtt történt, azt egyszer lekérdezzük
+      } else if (u.event === 'pusher:ping') {
+        ez.send(JSON.stringify({ event: 'pusher:pong', data: {} }));
+      } else if (u.event === 'pusher:error') {
+        // 4000–4099: hibás beállítás (pl. rossz kulcs) – ilyenkor nincs értelme újrapróbálni
+        if (d.code >= 4000 && d.code < 4100) pushVege = true;
+      } else if (u.event === push.esemeny && u.channel === push.csatorna) {
+        szerverAllapot(d);
+      }
+    };
+    ez.onclose = function () {
+      clearTimeout(csendIdozito); clearTimeout(pongIdozito);
+      pushEl = false;
+      if (pushVege) push = null;
+      kapcsolatJelez();
+      if (!pushVege) setTimeout(pushCsatlakozik, Math.min(30000, 1000 * Math.pow(2, pushProba++)));
+    };
+  }
+
+  // ---- Helyi mód (ha a szerveroldali tároló nincs beállítva): csak ezen a gépen, a lapok között szinkronban ----
+  function helyiMod() {
+    helyi = true;
+    kapcsolatJelez();
+    try { allapot = tisztit(JSON.parse(localStorage.getItem(HELYI_KULCS) || '{}')); } catch (e) { allapot = {}; }
+    if (window.BroadcastChannel) {
+      csatorna = new BroadcastChannel('terkep');
+      csatorna.onmessage = function (uzenet) { allapot = tisztit(uzenet.data); rajzol(); };
+    }
+    rajzol();
+  }
+
+  // Módosítás: azonnal kirajzoljuk, elküldjük a szervernek, és a válasza után az ő állapota lesz az érvényes.
+  function modosit(torzs, alkalmaz) {
+    var elotte = Object.assign({}, allapot);
+    alkalmaz();
+    rajzol();
+
+    if (helyi) {
+      try { localStorage.setItem(HELYI_KULCS, JSON.stringify(allapot)); } catch (e) { /* tiltott tároló */ }
+      if (csatorna) csatorna.postMessage(allapot);
+      verzioSor('HELYI MÓD: ez a módosítás nem kerül a szerverre');
+      return;
+    }
+    irasok++;
+    var inditas = Date.now();
+    verzioSor('mentés folyamatban…');
+    kuld(torzs, false).then(function (e) {
+      irasok--;
+      szerverOk = true; szerverHiba = '';
+      idoJelez(Date.now() - inditas, e && e.idok);
+      if (e && e.ok) { pushHiba = e.ertesites && !e.ertesites.ok ? String(e.ertesites.hiba || 'ismeretlen hiba') : null; szerverAllapot(e); }
+    }).catch(function (hiba) {
+      irasok--;
+      verzioSor(hiba && hiba.message === 'kod' ? 'mentés megszakítva (kezelői kód nélkül)' : 'A MENTÉS NEM SIKERÜLT: ' + (hiba && hiba.message ? hiba.message : 'nincs kapcsolat'));
+      if (!hiba || hiba.message !== 'kod') { szerverOk = false; szerverHiba = 'a mentés nem sikerült (' + (hiba && hiba.message ? hiba.message : 'nincs kapcsolat') + ')'; }
+    }).then(function () {
+      // Ha minden mentés lefutott, a szerver állapotát mutatjuk – sikertelen mentésnél
+      // ez egyben visszaállítás, hogy a képernyő ne mutasson mást, mint a többieknél.
+      if (irasok === 0) {
+        allapot = Object.assign({}, friss || elotte);
+        rajzol();
+      }
+      kapcsolatJelez();
+      if (szerverOk === false) ujraKer();
+    });
+  }
+
+  function beallit(orszag, ertek) {
+    if ((allapot[orszag] || null) === ertek) return;
+    modosit({ orszag: orszag, allapot: ertek }, function () {
+      if (ertek) allapot[orszag] = ertek; else delete allapot[orszag];
+    });
+  }
+
+  // „Mind zöldre": minden ország és zóna vissza normál állapotba, mindenkinél.
+  document.getElementById('mind-normal').addEventListener('click', function () {
+    menuZar(false);
+    if (!Object.keys(allapot).length) return;
+    if (!window.confirm('Minden ország visszaáll zöldre (normál), mindenkinél. Biztosan?')) return;
+    modosit({ mindNormal: true }, function () { allapot = {}; });
+  });
+
+  // ---- Menü ----
+  var gombok = ALLAPOTOK.concat([{ k: '', nev: 'Normál' }]).map(function (a) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'menuitemradio');
+    b.setAttribute('data-ertek', a.k);
+    b.innerHTML = '<i class="minta"' + (a.k ? ' data-allapot="' + a.k + '"' : '') + '></i>' + a.nev;
+    b.addEventListener('click', function () {
+      var k = nyitott;
+      menuZar(true);
+      if (k) beallit(k, a.k || null);
+    });
+    menu.appendChild(b);
+    return b;
+  });
+
+  function menuJelol() {
+    var most = allapot[nyitott] || '';
+    gombok.forEach(function (b) {
+      b.setAttribute('aria-checked', b.getAttribute('data-ertek') === most ? 'true' : 'false');
+    });
+  }
+
+  function menuNyit(k, x, y) {
+    if (nyitott && elemek[nyitott]) elemek[nyitott].classList.remove('nyitva');
+    nyitott = k;
+    elemek[k].classList.add('nyitva');
+    menuCim.textContent = orszagNev(k);
+    menuJelol();
+    menu.hidden = false;
+    var m = menu.getBoundingClientRect();
+    menu.style.left = Math.max(8, Math.min(x + 6, window.innerWidth - m.width - 8)) + 'px';
+    menu.style.top = Math.max(8, Math.min(y + 6, window.innerHeight - m.height - 8)) + 'px';
+  }
+
+  function menuZar(fokuszVissza) {
+    if (!nyitott) return;
+    var g = elemek[nyitott];
+    g.classList.remove('nyitva');
+    nyitott = null;
+    menu.hidden = true;
+    if (fokuszVissza) g.focus({ preventScroll: true });
+  }
+
+  svg.addEventListener('click', function (e) {
+    var g = e.target.closest ? e.target.closest('.orszag') : null;
+    if (!g) return;
+    e.stopPropagation();
+    menuNyit(g.getAttribute('data-k'), e.clientX, e.clientY);
+  });
+  svg.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var g = e.target.closest ? e.target.closest('.orszag') : null;
+    if (!g) return;
+    e.preventDefault();
+    var r = g.getBoundingClientRect();
+    menuNyit(g.getAttribute('data-k'), r.left + r.width / 2, r.top + r.height / 2);
+    gombok[0].focus();
+  });
+  menu.addEventListener('keydown', function (e) {
+    var i = gombok.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); gombok[(i + 1) % gombok.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); gombok[(i - 1 + gombok.length) % gombok.length].focus(); }
+  });
+  menu.addEventListener('click', function (e) { e.stopPropagation(); });
+  document.addEventListener('click', function () { menuZar(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') menuZar(true); });
+  window.addEventListener('resize', function () { menuZar(false); });
+
+  // ---- Indulás ----
+  rajzol();
+  leker();
+  // Nincs időzített lekérdezés: a változásokat az élő értesítés hozza. Ha az épp nem él
+  // (nincs beállítva vagy megszakadt), a lapra visszatéréskor egyszer lekérdezünk.
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !pushEl) leker(); });
+})();
+</script>
+</body>
+</html>
