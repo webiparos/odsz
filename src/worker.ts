@@ -1,6 +1,6 @@
 // Európa állapottérkép – önálló Cloudflare Worker (oldal + szerver-rész egy helyen).
-//   /odsz/            a térkép oldala (a public/ mappából)
-//   /odsz/api/terkep  a közös állapot (Upstash Redis + Pusher)
+//   /odsz/       kezdőoldal csempékkel
+//   /odsz/eas/   az Európa állapottérkép, szerver-része: /odsz/eas/api/terkep (Upstash Redis + Pusher)
 // Egy domain gyökerén (előtag nélkül) is ugyanígy működik: az oldal relatív címeken hívja az API-t.
 //
 // Változók (Cloudflare: Settings -> Variables and secrets, "Secret" típussal):
@@ -239,23 +239,34 @@ async function terkepKezel(request: Request, env: Env): Promise<Response> {
   }
 }
 
-// Az alkalmazás elérhető egy útvonal-előtag alatt (webiparos.hu/odsz/…) és egy domain gyökerén is
+// Az oldal elérhető egy útvonal-előtag alatt (webiparos.hu/odsz/…) és egy domain gyökerén is
 // (pl. egy saját cím vagy a workers.dev). Az előtagot a kérés elején levágjuk, a többi kód nem tud róla.
+//
+// Felépítés (az előtag nélkül):
+//   /             kezdőoldal, csempékkel az alkalmazásokhoz
+//   /eas/         Európa állapottérkép
+//   /eas/api/terkep   az EAS közös állapota
+// Új alkalmazás: új mappa a public/ alatt (pl. public/uj/), a MAPPAK listába felvéve, a kezdőoldalon egy új csempe.
 const ELOTAG = '/odsz';
+const MAPPAK = ['/eas']; // a záró perjel nélküli címet átirányítjuk a perjelesre (a relatív hivatkozások miatt)
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === ELOTAG) {
-      // A relatív címek (europa.js, api/terkep) csak záró perjellel oldódnak fel jól.
-      url.pathname = ELOTAG + '/';
-      return Response.redirect(url.toString(), 301);
-    }
-    if (url.pathname.startsWith(ELOTAG + '/')) {
-      url.pathname = url.pathname.slice(ELOTAG.length);
+    const eredetiUt = url.pathname;
+    if (eredetiUt.startsWith(ELOTAG + '/')) {
+      url.pathname = eredetiUt.slice(ELOTAG.length);
       request = new Request(url.toString(), request);
     }
-    if (url.pathname === '/api/terkep') return terkepKezel(request, env);
+    const ut = url.pathname;
+
+    if (eredetiUt === ELOTAG || MAPPAK.includes(ut)) {
+      const cel = new URL(request.url);
+      cel.pathname = eredetiUt + '/';
+      return Response.redirect(cel.toString(), 301);
+    }
+    // /api/terkep: a korábbi címet is kiszolgáljuk, hogy a régi, nyitva maradt lapok ne törjenek el.
+    if (ut === '/eas/api/terkep' || ut === '/api/terkep') return terkepKezel(request, env);
     return env.ASSETS.fetch(request);
   },
 };
