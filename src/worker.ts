@@ -37,7 +37,7 @@ const ALLAPOTOK = ['warning', 'alarm', 'blackout', 'restoration'];
 // Országkód, vagy országon belüli zóna (pl. DE-AMP: Amprion szabályozási zóna).
 const ORSZAG = /^[A-Z]{2}(-[A-Z0-9]{2,4})?$/;
 // Ezek nem állíthatók (a térképen szürkék vagy nincsenek rajta); a szerver sem fogadja el őket.
-const NEM_ALLITHATO = ['BY', 'AD', 'LI', 'MC', 'SM', 'VA'];
+const NEM_ALLITHATO = ['BY', 'AD', 'LI', 'MC', 'SM', 'VA', 'MT'];
 
 type Tarolo = { url: string; token: string };
 

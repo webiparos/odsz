@@ -3,11 +3,11 @@
 //   npm i d3-geo topojson-client topojson-server world-atlas
 //   curl -O https://raw.githubusercontent.com/eurostat/Nuts2json/master/pub/v2/2021/4326/10M/nutsrg_2.json
 //   node europa-generalas.cjs kimenet.js nutsrg_2.json     (utána másold a public/europa.js helyére)
-// Országlista: lent az N tábla (elhagyott: Oroszország, a Kaukázus és a törpeállamok); a BY szürke és nem állítható.
+// Országlista: lent az N tábla (elhagyott: Oroszország, a Kaukázus és a törpeállamok, Máltával együtt); a BY szürke és nem állítható.
 const fs=require('fs');
 const topojson=require('topojson-client');
 const topo=require('world-atlas/countries-50m.json');
-const N={Albania:'AL',Austria:'AT',Belarus:'BY',Belgium:'BE','Bosnia and Herz.':'BA',Bulgaria:'BG',Croatia:'HR',Cyprus:'CY','N. Cyprus':'CY',Czechia:'CZ',Denmark:'DK','Faeroe Is.':'DK',Estonia:'EE',Finland:'FI','Åland':'FI',France:'FR',Germany:'DE',Greece:'GR',Hungary:'HU',Iceland:'IS',Ireland:'IE',Italy:'IT',Kosovo:'XK',Latvia:'LV',Lithuania:'LT',Luxembourg:'LU',Malta:'MT',Moldova:'MD',Montenegro:'ME',Netherlands:'NL',Macedonia:'MK',Norway:'NO',Poland:'PL',Portugal:'PT',Romania:'RO',Serbia:'RS',Slovakia:'SK',Slovenia:'SI',Spain:'ES',Sweden:'SE',Switzerland:'CH',Turkey:'TR',Ukraine:'UA','United Kingdom':'GB',Jersey:'GB',Guernsey:'GB','Isle of Man':'GB'};
+const N={Albania:'AL',Austria:'AT',Belarus:'BY',Belgium:'BE','Bosnia and Herz.':'BA',Bulgaria:'BG',Croatia:'HR',Cyprus:'CY','N. Cyprus':'CY',Czechia:'CZ',Denmark:'DK','Faeroe Is.':'DK',Estonia:'EE',Finland:'FI','Åland':'FI',France:'FR',Germany:'DE',Greece:'GR',Hungary:'HU',Iceland:'IS',Ireland:'IE',Italy:'IT',Kosovo:'XK',Latvia:'LV',Lithuania:'LT',Luxembourg:'LU',Moldova:'MD',Montenegro:'ME',Netherlands:'NL',Macedonia:'MK',Norway:'NO',Poland:'PL',Portugal:'PT',Romania:'RO',Serbia:'RS',Slovakia:'SK',Slovenia:'SI',Spain:'ES',Sweden:'SE',Switzerland:'CH',Turkey:'TR',Ukraine:'UA','United Kingdom':'GB',Jersey:'GB',Guernsey:'GB','Isle of Man':'GB'};
 (async()=>{
 const d3=await import('d3-geo');
 const W=1000;let H=860;

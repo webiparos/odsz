@@ -124,7 +124,7 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; padd
 </header>
 <main>
   <svg id="terkep" role="group" aria-label="Európa országai – kattints egy országra az állapot beállításához"></svg>
-  <p class="verzio" id="verzio">Oldalverzió: 10 · 2026-12-12</p>
+  <p class="verzio" id="verzio">Oldalverzió: 11 · 2026-12-12</p>
 </main>
 
 <div id="menu" role="menu" hidden>
@@ -270,7 +270,7 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; padd
       h = ' · Havi Redis-keret (becsült): ' + hasznalat.parancs.toLocaleString('hu-HU') + ' / ' + hasznalat.keret.toLocaleString('hu-HU') +
         ' (' + (szazalek < 10 ? szazalek.toFixed(1) : Math.round(szazalek)).toString().replace('.', ',') + '%)' + (szazalek >= 80 ? ' – FIGYELEM, közel a limit!' : '');
     }
-    document.getElementById('verzio').textContent = 'Oldalverzió: 10 · 2026-12-12' + (verzioSzoveg ? ' · ' + verzioSzoveg : '') + h;
+    document.getElementById('verzio').textContent = 'Oldalverzió: 11 · 2026-12-12' + (verzioSzoveg ? ' · ' + verzioSzoveg : '') + h;
   }
   function idoJelez(osszes, idok) {
     var mp = function (ms) { return (ms / 1000).toFixed(1) + ' s'; };
