@@ -36,6 +36,8 @@ const ESEMENY = 'valtozas';
 const ALLAPOTOK = ['warning', 'alarm', 'blackout', 'restoration'];
 // Országkód, vagy országon belüli zóna (pl. DE-AMP: Amprion szabályozási zóna).
 const ORSZAG = /^[A-Z]{2}(-[A-Z0-9]{2,4})?$/;
+// Ezek nem állíthatók (a térképen szürkék vagy nincsenek rajta); a szerver sem fogadja el őket.
+const NEM_ALLITHATO = ['BY', 'AD', 'LI', 'MC', 'SM', 'VA'];
 
 type Tarolo = { url: string; token: string };
 
@@ -73,7 +75,7 @@ function allapotbol(lista: unknown) {
   const allapot: Record<string, string> = {};
   const mezok = Array.isArray(lista) ? (lista as string[]) : [];
   for (let i = 0; i + 1 < mezok.length; i += 2) {
-    if (ORSZAG.test(mezok[i]) && ALLAPOTOK.includes(mezok[i + 1])) allapot[mezok[i]] = mezok[i + 1];
+    if (ORSZAG.test(mezok[i]) && !NEM_ALLITHATO.includes(mezok[i]) && ALLAPOTOK.includes(mezok[i + 1])) allapot[mezok[i]] = mezok[i + 1];
   }
   return allapot;
 }
@@ -199,7 +201,9 @@ async function terkepKezel(request: Request, env: Env): Promise<Response> {
     if (torzs.mindNormal === true) {
       iras = ['DEL', KULCS]; // „Mind zöldre": minden ország vissza normálra
     } else {
-      if (typeof orszag !== 'string' || !ORSZAG.test(orszag)) return valasz({ ok: false, kod: 'hibas' }, 400);
+      if (typeof orszag !== 'string' || !ORSZAG.test(orszag) || NEM_ALLITHATO.includes(orszag)) {
+        return valasz({ ok: false, kod: 'hibas' }, 400);
+      }
       if (uj === null) iras = ['HDEL', KULCS, orszag];
       else if (typeof uj === 'string' && ALLAPOTOK.includes(uj)) iras = ['HSET', KULCS, orszag, uj];
       else return valasz({ ok: false, kod: 'hibas' }, 400);

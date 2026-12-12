@@ -63,6 +63,8 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; padd
 #terkep { width: min(100%, 1200px, calc((100vh - 110px) * 1000 / 1024)); min-width: min(100%, 320px); aspect-ratio: 1000 / 1024; height: auto; display: block; overflow: hidden; }
 
 .orszag { cursor: pointer; outline: none; }
+.orszag.szurke { cursor: default; pointer-events: none; }
+.orszag.szurke path { fill: #CBD5E1; }
 .orszag path, .orszag circle {
   fill: var(--normal); stroke: #475569; stroke-width: 1; stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
@@ -116,7 +118,7 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; padd
 </header>
 <main>
   <svg id="terkep" role="group" aria-label="Európa országai – kattints egy országra az állapot beállításához"></svg>
-  <p class="verzio" id="verzio">Oldalverzió: 8 · 2026-12-12</p>
+  <p class="verzio" id="verzio">Oldalverzió: 9 · 2026-12-12</p>
 </main>
 
 <div id="menu" role="menu" hidden>
@@ -146,6 +148,7 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; padd
   var kapcsolat = document.getElementById('kapcsolat');
 
   var allapot = {};      // { HU: 'alarm', ... } – ami nincs benne, az normál
+  var szurkek = {};      // országkód -> true: nem állítható, mindig szürke
   var elemek = {};       // országkód -> <g>
   var helyi = false;     // nincs szerveroldali tároló: csak ezen a gépen él az állapot
   var szerverOk = null;  // az utolsó kérés sikerült-e (null: még nem volt)
@@ -176,11 +179,16 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; padd
   svg.setAttribute('viewBox', '0 0 ' + adat.w + ' ' + adat.h);
   adat.orszagok.forEach(function (o) {
     var g = document.createElementNS(SVGNS, 'g');
-    g.setAttribute('class', 'orszag');
     g.setAttribute('data-k', o.k);
-    g.setAttribute('tabindex', '0');
-    g.setAttribute('role', 'button');
-    g.setAttribute('aria-haspopup', 'menu');
+    if (o.n) { // szürke, nem állítható terület (pl. Fehéroroszország)
+      g.setAttribute('class', 'orszag szurke');
+      szurkek[o.k] = true;
+    } else {
+      g.setAttribute('class', 'orszag');
+      g.setAttribute('tabindex', '0');
+      g.setAttribute('role', 'button');
+      g.setAttribute('aria-haspopup', 'menu');
+    }
     var p = document.createElementNS(SVGNS, 'path');
     p.setAttribute('d', o.d);
     g.appendChild(p);
@@ -199,8 +207,9 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; padd
 
   function rajzol() {
     Object.keys(elemek).forEach(function (k) {
-      var a = allapot[k] || '';
       var g = elemek[k];
+      if (szurkek[k]) { g.lastChild.textContent = orszagNev(k) + ' – nem állítható'; return; }
+      var a = allapot[k] || '';
       if (a) g.setAttribute('data-allapot', a); else g.removeAttribute('data-allapot');
       var cimke = orszagNev(k) + ' – ' + allapotNev(a);
       g.setAttribute('aria-label', cimke);
@@ -226,7 +235,7 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; padd
     var jo = {};
     if (nyers && typeof nyers === 'object') {
       Object.keys(nyers).forEach(function (k) {
-        if (elemek[k] && allapotNev(nyers[k]) !== 'Normál') jo[k] = nyers[k];
+        if (elemek[k] && !szurkek[k] && allapotNev(nyers[k]) !== 'Normál') jo[k] = nyers[k];
       });
     }
     return jo;
@@ -255,7 +264,7 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; padd
       h = ' · Havi Redis-keret (becsült): ' + hasznalat.parancs.toLocaleString('hu-HU') + ' / ' + hasznalat.keret.toLocaleString('hu-HU') +
         ' (' + (szazalek < 10 ? szazalek.toFixed(1) : Math.round(szazalek)).toString().replace('.', ',') + '%)' + (szazalek >= 80 ? ' – FIGYELEM, közel a limit!' : '');
     }
-    document.getElementById('verzio').textContent = 'Oldalverzió: 8 · 2026-12-12' + (verzioSzoveg ? ' · ' + verzioSzoveg : '') + h;
+    document.getElementById('verzio').textContent = 'Oldalverzió: 9 · 2026-12-12' + (verzioSzoveg ? ' · ' + verzioSzoveg : '') + h;
   }
   function idoJelez(osszes, idok) {
     var mp = function (ms) { return (ms / 1000).toFixed(1) + ' s'; };
